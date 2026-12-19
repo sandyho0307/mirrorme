@@ -37,6 +37,13 @@ const fitHtml = (rows) =>
     })
     .join("")}`;
 
+// 樣本太少的提醒：回饋少於 MIN_SAMPLE 筆時，百分比和 ROI 很容易出現極端值（例如 1 筆退貨就是 100%）
+const MIN_SAMPLE = 30;
+const fewHtml = (n) =>
+  n && n < MIN_SAMPLE
+    ? `<p class="note warn">目前只有 ${n} 筆回饋，樣本數太少，下方的百分比與 ROI 僅供參考（建議至少 ${MIN_SAMPLE} 筆）。</p>`
+    : "";
+
 // 數字卡
 const tile = (k, v, s = "") => `<div class="kpi"><span>${k}</span><b>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
 
@@ -62,6 +69,7 @@ export const BIZ_VIEWS = {
     return `<h1>企業端數據儀表板</h1><p class="sub">給品牌與電商看的購後回饋分析：哪些商品最常被退、為什麼退，以及導入試穿模擬能省多少。</p>
  <div class="tabs"><button data-a="bsrc" data-v="all" aria-pressed="${src === "all"}">示範資料＋我的回饋</button><button data-a="bsrc" data-v="mine" aria-pressed="${src === "mine"}">只看我的回饋（${mine}）</button></div>
  ${src === "all" ? '<p class="note">示範資料為 480 筆模擬訂單回饋（固定亂數產生），用於展示，不是真實調查。</p>' : ""}
+ ${fewHtml(s.n)}
  ${
    !s.n
      ? '<p style="margin-top:16px">還沒有購後回饋。到商品頁按「我買了」填寫回饋，這裡就會出現統計。</p>'
@@ -72,7 +80,7 @@ export const BIZ_VIEWS = {
  ${s.fitByCat.length ? `<h2>合身度統計（服飾）</h2>${fitHtml(s.fitByCat)}<p class="note">「偏小／偏大」越多，代表尺寸表或版型說明越需要改善。</p>` : ""}
  ${s.words.some(([, v]) => v) ? `<h2>回饋中提到的材質問題</h2>${barsHtml(s.words.filter(([, v]) => v).map(([k, v]) => [k, v, v + " 次"]), (k, v) => `補充說明提到「${k}」${v} 次`)}` : ""}`
  }
- <h2>退貨成本 ROI 試算</h2><p class="note">退貨率與「尺寸＋色差」占比取自上方資料；下面四項是假設值，可依品牌實際情況修改。</p>
+ <h2>退貨成本 ROI 試算</h2>${fewHtml(s.n)}<p class="note">退貨率與「尺寸＋色差」占比取自上方資料；下面四項是假設值，可依品牌實際情況修改。</p>
  <div class="col"><div class="row">${f("orders", "每月訂單數", a.orders)}${f("cost", "每筆退貨成本（NT$）", a.cost)}</div><div class="row">${f("cut", "可減少退貨比例（%）", a.cut)}${f("fee", "企業方案月費（NT$）", a.fee)}</div></div>
  <div id="roi">${roiHtml()}</div>
  <p class="note">公式：每月訂單 × 退貨率 × 尺寸＋色差占比 × 可減少比例 × 每筆退貨成本 = 每月省下成本；ROI =（省下成本 − 月費）÷ 月費。</p>`;

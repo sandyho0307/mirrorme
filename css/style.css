@@ -734,3 +734,11 @@ input[type="range"] {
 .fit2 {
   background: #3a6ea5;
 }
+
+/* 企業端儀表板：樣本太少的提醒 */
+.note.warn {
+  color: #9a4a1c;
+  background: #fbefe6;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
