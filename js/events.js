@@ -17,6 +17,7 @@ import { usePhoto } from "./person.js";
 import { saveData } from "./storage.js";
 import { redraw } from "./ui/preview.js";
 import { analyzeFit } from "./fit-analysis.js";
+import { roiHtml } from "./views/biz.js";
 
 // 點擊：data-go 換頁，data-a 執行動作
 document.addEventListener("click", (e) => {
@@ -142,6 +143,11 @@ document.addEventListener("input", (e) => {
     redraw();
     const i = findItem(app.ui.f);
     if (i) $("#rj").innerHTML = checkRowsHtml(analyzeFit(i).r.filter((x) => /尺寸|安全/.test(x.k)));
+  }
+  // 企業端儀表板：ROI 假設值，改完只重算試算結果
+  if (/^r_/.test(k) && app.ui.roi) {
+    app.ui.roi[k.slice(2)] = Math.max(0, v || 0);
+    $("#roi").innerHTML = roiHtml();
   }
   // 收藏：搜尋框
   if (k === "sq") {

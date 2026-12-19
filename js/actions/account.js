@@ -8,6 +8,11 @@ import { goTo, renderPage } from "../ui/router.js";
 import { makeSampleItems } from "../sample-items.js";
 
 export const ACCOUNT_ACTIONS = {
+  // 企業端儀表板：切換資料來源（all 示範＋我的／mine 只看我的）
+  bsrc: (v) => {
+    app.ui.bsrc = v;
+    renderPage(true);
+  },
   // 填入示範分身資料（報告示範用）
   fill: () => {
     app.data.user = {
