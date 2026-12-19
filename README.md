@@ -43,6 +43,7 @@ js/
   utils.js            小工具：提示訊息、金額格式
   storage.js          存檔（IndexedDB）
   sample-items.js     示範商品
+  biz-data.js         企業端儀表板：回饋統計、示範回饋資料、ROI 試算
   person.js           取得人像與商品圖片
   fit-analysis.js     ★ AI 適配分析的規則
   learning.js         分身學習紀錄
@@ -59,6 +60,7 @@ js/
     items.js          匯入、適配分析、比較、收藏、回饋
     twin.js           數位分身各頁
     account.js        我的、隱私、會員方案
+    biz.js            企業端數據儀表板（退貨原因、合身度、ROI）
   actions/            每個按鈕按下去做什麼（和 views/ 對應）
   engine/             ★ 影像引擎
     models.js         下載並啟動 MediaPipe 模型
@@ -91,6 +93,7 @@ js/
 | 10 會員與隱私 | 19、20 | `views/account.js`、`storage.js` |
 | 11 造型與配件 | 21A、21B | `engine/makeup.js`、`engine/try-on.js` |
 | 12 生成狀態與方案 | 23、24 | `ui/components.js`（處理中畫面）、`views/account.js` |
+| 企業端數據儀表板（Part C：B2B 價值、退貨成本 ROI） | 我的 → 企業端數據儀表板 | `views/biz.js`、`biz-data.js`（統計、示範資料、ROI 公式） |
 
 ---
 

@@ -34,6 +34,7 @@ export const PAGE_TAB = {
   prefs: "twin",
   log: "twin",
   ask: "twin",
+  biz: "me",
 };
 
 // 重新產生目前頁面的內容。keep = true 時保留捲動位置

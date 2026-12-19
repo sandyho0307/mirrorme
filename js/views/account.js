@@ -7,7 +7,7 @@ import { switchHtml } from "../ui/components.js";
 export const ACCOUNT_VIEWS = {
   // 我的
   me: () =>
-    `<h1>我的</h1><div class="col"><button class="btn s" data-go="privacy">資料與隱私</button><button class="btn s" data-go="plans">會員方案（示意）</button><button class="btn s" data-go="about">這個 demo 怎麼運作</button><button class="btn s" data-a="fill">填入示範分身資料</button><button class="btn s" data-a="clean">清除示範商品</button></div>`,
+    `<h1>我的</h1><div class="col"><button class="btn s" data-go="privacy">資料與隱私</button><button class="btn s" data-go="plans">會員方案（示意）</button><button class="btn s" data-go="biz">企業端數據儀表板</button><button class="btn s" data-go="about">這個 demo 怎麼運作</button><button class="btn s" data-a="fill">填入示範分身資料</button><button class="btn s" data-a="clean">清除示範商品</button></div>`,
   // 資料與隱私（畫面 20）
   privacy: () => {
     const c = app.data.consent;

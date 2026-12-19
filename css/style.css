@@ -636,3 +636,101 @@ input[type="range"] {
     transition: none !important;
   }
 }
+
+/* 企業端數據儀表板（views/biz.js） */
+.kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+.kpi span,
+.kpi small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}
+.kpi b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.bars,
+.stack-wrap {
+  display: grid;
+  gap: 6px;
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 3.2em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 28px;
+}
+.bar-row > b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 4.5em;
+  text-align: right;
+}
+.bar-track {
+  height: 16px;
+}
+.bar-track i {
+  display: block;
+  height: 100%;
+  background: var(--g);
+  border-radius: 0 4px 4px 0;
+}
+.stack {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  margin: 4px 0;
+}
+.stack i {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-style: normal;
+  color: #fff;
+  overflow: hidden;
+}
+.stack i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.stack i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--mut);
+  margin-bottom: 4px;
+}
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.fit0 {
+  background: var(--acc);
+}
+.fit1 {
+  background: #6b7671;
+}
+.fit2 {
+  background: #3a6ea5;
+}
