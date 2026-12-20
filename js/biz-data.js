@@ -27,32 +27,75 @@ const pick = (r, w) => {
   return e[e.length - 1][0];
 };
 
-// 各類商品的模擬參數：訂單數、退貨率、退貨原因權重、合身度權重
+// 各類商品的模擬參數：訂單數 n、退貨件數依原因分配 why、合身度權重 fit。
+// 整體比例對齊公開研究 Coresight Research（2023，美國服飾業者調查）：
+//   退貨率 ≈ 24%（120 / 500 筆）
+//   尺寸＋色差 ≈ 69%（83 / 120 筆退貨）
+//   注意：Coresight 的 69% 是「把尺寸或顏色列為首要退貨原因的受訪業者比例」（53% + 16%），
+//   這裡只是借用這個比例當作近似假設，不代表實際退貨件數的分布。
+// 退貨件數直接指定（不是抽籤），所以每次產生的統計數字都完全一樣。
+export const DEMO_SOURCE = "Coresight Research（2023）";
 const DEMO_PROFILE = {
-  top: { n: 180, ret: 0.18, why: { 尺寸: 45, 色差: 25, 材質: 20, 其他: 10 }, fit: { 偏小: 22, 剛好: 60, 偏大: 18 } },
-  bottom: { n: 120, ret: 0.27, why: { 尺寸: 62, 色差: 10, 材質: 15, 其他: 13 }, fit: { 偏小: 30, 剛好: 48, 偏大: 22 } },
-  dress: { n: 90, ret: 0.31, why: { 尺寸: 52, 色差: 22, 材質: 16, 其他: 10 }, fit: { 偏小: 26, 剛好: 50, 偏大: 24 } },
-  ear: { n: 40, ret: 0.08, why: { 尺寸: 10, 色差: 40, 材質: 30, 其他: 20 } },
-  glass: { n: 30, ret: 0.12, why: { 尺寸: 35, 色差: 25, 材質: 15, 其他: 25 } },
-  furn: { n: 20, ret: 0.1, why: { 尺寸: 55, 色差: 20, 材質: 15, 其他: 10 } },
+  top: {
+    n: 190,
+    why: { 尺寸: 17, 色差: 10, 材質: 9, 其他: 4 },
+    fit: { 偏小: 22, 剛好: 60, 偏大: 18 },
+  },
+  bottom: {
+    n: 125,
+    why: { 尺寸: 23, 色差: 4, 材質: 6, 其他: 5 },
+    fit: { 偏小: 30, 剛好: 48, 偏大: 22 },
+  },
+  dress: {
+    n: 95,
+    why: { 尺寸: 16, 色差: 6, 材質: 6, 其他: 3 },
+    fit: { 偏小: 26, 剛好: 50, 偏大: 24 },
+  },
+  ear: { n: 40, why: { 尺寸: 0, 色差: 1, 材質: 1, 其他: 1 } },
+  glass: { n: 30, why: { 尺寸: 1, 色差: 1, 材質: 1, 其他: 1 } },
+  furn: { n: 20, why: { 尺寸: 3, 色差: 1, 材質: 0, 其他: 0 } },
 };
 
 let demoCache;
 
-/** 產生示範回饋（480 筆），格式和真實回饋相同：{ cat, st, why, fit, sat, note } */
+/** 產生示範回饋（500 筆），格式和真實回饋相同：{ cat, st, why, fit, sat, note } */
 export function demoFeedback() {
   if (demoCache) return demoCache;
   const r = seeded(20261219),
     out = [];
-  for (const [cat, p] of Object.entries(DEMO_PROFILE))
-    for (let k = 0; k < p.n; k++) {
-      const back = r() < p.ret,
-        why = back ? pick(r, p.why) : undefined,
-        fit = p.fit ? pick(r, back && why === "尺寸" ? { 偏小: 55, 剛好: 5, 偏大: 40 } : p.fit) : undefined,
-        sat = back ? pick(r, { 1: 30, 2: 40, 3: 25, 4: 5 }) : pick(r, { 2: 5, 3: 20, 4: 45, 5: 30 }),
-        note = back && why === "材質" ? pick(r, { 刺癢: 40, 悶熱: 20, 太薄: 25, 易皺: 15 }) : r() < 0.03 ? pick(r, { 易皺: 1, 太薄: 1 }) : "";
-      out.push({ cat, st: back ? "已退貨" : "已收到", why, fit, sat, note, demo: true });
+  for (const [cat, p] of Object.entries(DEMO_PROFILE)) {
+    // 先排出這一類的結果：每個退貨原因各幾筆，其餘是「已收到」；再用固定亂數打散順序
+    const plan = Object.entries(p.why).flatMap(([w, k]) => Array(k).fill(w));
+    while (plan.length < p.n) plan.push(null);
+    for (let i = plan.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [plan[i], plan[j]] = [plan[j], plan[i]];
     }
+    for (const why of plan) {
+      const back = why !== null,
+        fit = p.fit
+          ? pick(r, back && why === "尺寸" ? { 偏小: 55, 剛好: 5, 偏大: 40 } : p.fit)
+          : undefined,
+        sat = back
+          ? pick(r, { 1: 30, 2: 40, 3: 25, 4: 5 })
+          : pick(r, { 2: 5, 3: 20, 4: 45, 5: 30 }),
+        note =
+          back && why === "材質"
+            ? pick(r, { 刺癢: 40, 悶熱: 20, 太薄: 25, 易皺: 15 })
+            : r() < 0.03
+              ? pick(r, { 易皺: 1, 太薄: 1 })
+              : "";
+      out.push({
+        cat,
+        st: back ? "已退貨" : "已收到",
+        why: back ? why : undefined,
+        fit,
+        sat,
+        note,
+        demo: true,
+      });
+    }
+  }
   return (demoCache = out);
 }
 
@@ -96,7 +139,10 @@ export function summarize(l) {
     sat: sats.length ? sats.reduce((a, b) => a + b, 0) / sats.length : 0,
     reasons,
     // 尺寸與色差是「看得到、量得到」的原因，試穿模擬與適配分析能直接改善
-    visualShare: ret.length ? reasons.filter(([k]) => k === "尺寸" || k === "色差").reduce((a, [, x]) => a + x, 0) / ret.length : 0,
+    visualShare: ret.length
+      ? reasons.filter(([k]) => k === "尺寸" || k === "色差").reduce((a, [, x]) => a + x, 0) /
+        ret.length
+      : 0,
     byCat,
     fitByCat,
     words,
@@ -108,7 +154,7 @@ export const defaultRoi = () => ({
   orders: 10000, // 每月訂單數
   cost: 180, // 每筆退貨的處理成本（NT$）：逆物流、檢查、重新上架
   cut: 20, // 導入後「尺寸＋色差」退貨可減少的比例（%）
-  fee: 30000, // MirrorMe 企業方案月費（NT$）
+  fee: 15000, // MirrorMe 企業方案月費（NT$）：以公開研究數字試算後採較保守的定價
 });
 
 /** 依退貨率、可改善占比與假設值計算 ROI */
