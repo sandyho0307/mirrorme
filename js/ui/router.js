@@ -46,9 +46,12 @@ export function renderPage(keep) {
   m.innerHTML = VIEWS[app.page]();
   m.scrollTop = keep ? y : 0;
   if (x) m.querySelector(".strip").scrollLeft = x;
-  $("#hd").innerHTML =
-    `${app.backStack.length && app.page !== "home" ? '<button data-a="back" aria-label="返回">‹</button>' : ""}<b>MirrorMe</b><small>${app.photo || app.data.person ? "使用我的照片" : "示範人像"}</small>`;
-  $("#nv").hidden = app.page === "consent";
+  const biz = app.mode === "biz";
+  $("#hd").innerHTML = biz
+    ? "<b>MirrorMe</b><small>企業端</small>"
+    : `${app.backStack.length && app.page !== "home" ? '<button data-a="back" aria-label="返回">‹</button>' : ""}<b>MirrorMe</b><small>${app.photo || app.data.person ? "使用我的照片" : "示範人像"}</small>`;
+  // 企業端只有儀表板一頁，不顯示消費者的分頁列
+  $("#nv").hidden = app.page === "consent" || biz;
   $("#nv").innerHTML = [
     ["home", "首頁"],
     ["tryon", "模擬"],

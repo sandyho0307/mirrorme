@@ -23,7 +23,11 @@ Engine.setProgress((m, p) => showBusy(m + (p == null ? "…" : ` ${Math.round(p 
     };
   else app.data.items = await makeSampleItems();
   app.ui.g = app.data.items.find((i) => i.cat === "top")?.id;
-  app.page = app.data.on ? "home" : "consent";
+  // 企業端直接打開儀表板；消費者端第一次使用先看歡迎頁
+  app.page = app.mode === "biz" ? "biz" : app.data.on ? "home" : "consent";
   renderPage();
   window.__ready = 1;
 })();
+
+// 在同一個分頁切換 #biz 網址時，重新載入成對應的入口
+window.addEventListener("hashchange", () => location.reload());

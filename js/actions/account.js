@@ -8,7 +8,7 @@ import { goTo, renderPage } from "../ui/router.js";
 import { makeSampleItems } from "../sample-items.js";
 
 export const ACCOUNT_ACTIONS = {
-  // 企業端儀表板：切換資料來源（all 示範＋我的／mine 只看我的）
+  // 企業端儀表板：切換資料來源（all 示範＋真實回饋／mine 只看真實回饋）
   bsrc: (v) => {
     app.ui.bsrc = v;
     renderPage(true);

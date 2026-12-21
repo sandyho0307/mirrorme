@@ -75,12 +75,12 @@ export const BIZ_VIEWS = {
       f = (id, t, v, u) =>
         `<label class="f">${t}<input id="r_${id}" type="number" inputmode="decimal" min="0" value="${v}"${u ? ` aria-describedby="u_${id}"` : ""}></label>`;
     return `<h1>企業端數據儀表板</h1><p class="sub">給品牌與電商看的購後回饋分析：哪些商品最常被退、為什麼退，以及導入試穿模擬能省多少。</p>
- <div class="tabs"><button data-a="bsrc" data-v="all" aria-pressed="${src === "all"}">示範資料＋我的回饋</button><button data-a="bsrc" data-v="mine" aria-pressed="${src === "mine"}">只看我的回饋（${mine}）</button></div>
+ <div class="tabs"><button data-a="bsrc" data-v="all" aria-pressed="${src === "all"}">示範資料＋真實回饋</button><button data-a="bsrc" data-v="mine" aria-pressed="${src === "mine"}">只看真實回饋（${mine}）</button></div>
  ${src === "all" ? `<p class="note">示範資料為 500 筆模擬訂單回饋，退貨率（約 24%）與尺寸＋色差占比（約 69%）依 ${DEMO_SOURCE}公開調查設定，用於展示，不是真實調查。</p>` : ""}
  ${fewHtml(s.n)}
  ${
    !s.n
-     ? '<p style="margin-top:16px">還沒有購後回饋。到商品頁按「我買了」填寫回饋，這裡就會出現統計。</p>'
+     ? '<p style="margin-top:16px">還沒有真實的購後回饋。消費者在 APP 按「我買了」填寫回饋後，這裡就會出現統計。</p>'
      : `<div class="kpis">${tile("回饋筆數", s.n.toLocaleString("en-US"))}${tile("退貨率", pct(s.rate), `${s.ret} 筆退貨`)}${tile("平均滿意度", s.sat ? s.sat.toFixed(1) + " / 5" : "—")}${tile("尺寸＋色差退貨", s.ret ? pct(s.visualShare) : "—", "試穿模擬可改善")}</div>
  <h2>退貨原因分布</h2>${
    s.ret

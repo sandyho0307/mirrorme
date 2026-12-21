@@ -66,6 +66,8 @@ export const defaultData = () => ({
 });
 
 export const app = {
+  // 入口：網址結尾是 #biz 時為企業端（品牌看的儀表板），其他都是消費者端
+  mode: location.hash === "#biz" ? "biz" : "consumer",
   data: defaultData(), // 會存檔的使用者資料（見上方）
   photo: null, // 本人照片的辨識結果（身體、臉、頭髮位置），由 engine 產生
   demo: null, // 示範人像的辨識結果
