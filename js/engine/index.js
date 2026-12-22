@@ -13,5 +13,11 @@ export {
 export { setProgress } from "./models.js";
 export { analyzePerson } from "./analyze-person.js";
 export { composeImage } from "./try-on.js";
-export { removeBackground, extractWornGarment } from "./cutout.js";
+export {
+  aiRemoveBackground,
+  removeBackground,
+  extractWornGarment,
+  pickOneEarring,
+} from "./cutout.js";
+export { findProductRegion, cropRegion } from "./screenshot.js";
 export { makeDemoPerson, SAMPLE_ART } from "./samples.js";

@@ -4,6 +4,7 @@
 
 - 純網頁 APP，手機和電腦的瀏覽器都能開
 - 影像辨識使用 Google 開源的 **MediaPipe**，直接在瀏覽器裡執行：**不需要付費 API，照片也不會上傳**
+- 商品去背使用開源的 **U²-Net-p** 模型，以 **onnxruntime-web** 在瀏覽器裡執行，商品圖片同樣不會上傳
 - 資料存在瀏覽器的 IndexedDB，沒有後端伺服器
 
 ---
@@ -19,7 +20,7 @@ GitHub 網頁一次上傳太多、太大的檔案會失敗，所以**分兩次�
 4. 到 **Settings → Pages**，Source 選 **Deploy from a branch**，Branch 選 **main**、資料夾選 **/(root)**，按 **Save**
 5. 等 1～2 分鐘，網址會是：`https://<你的帳號>.github.io/mirrorme/`
 
-> 第一次用自己的照片時要下載約 50 MB 的模型。**報告前請先用同一台手機或電腦打開一次**，之後就會快很多。
+> 第一次用自己的照片時要下載約 50 MB 的模型，第一次匯入商品圖片時要另外下載約 21 MB 的去背模型。**報告前請先用同一台手機或電腦打開一次**，之後就會快很多。
 
 ### 兩個入口
 
@@ -44,7 +45,7 @@ Demo 版沒有後端，兩個入口在同一支手機上讀的是同一份資料
 ```
 index.html            網頁本體（只有骨架，內容由 js 產生）
 css/style.css         所有樣式（顏色、按鈕、版面）
-models/               MediaPipe 模型與核心程式（不需要修改；大檔案已切成每份約 5 MB，例如 body-1.txt～body-5.txt）
+models/               MediaPipe、U²-Net-p 模型與核心程式（不需要修改；大檔案已切成每份約 5 MB，例如 body-1.txt～body-5.txt）
 js/
   main.js             程式入口：讀取資料、顯示第一頁
   state.js            ★ 全部共用的狀態。先看這個，就知道資料長什麼樣子
@@ -72,11 +73,12 @@ js/
     biz.js            企業端數據儀表板（退貨原因、合身度、ROI）
   actions/            每個按鈕按下去做什麼（和 views/ 對應）
   engine/             ★ 影像引擎
-    models.js         下載並啟動 MediaPipe 模型
+    models.js         下載並啟動 MediaPipe 與去背模型
     analyze-person.js 找出肩膀、臀部、臉、嘴唇、頭髮、衣服的位置
     try-on.js         把衣服貼到身上、配件定位
     makeup.js         換唇色、髮色
-    cutout.js         商品圖去背
+    cutout.js         商品圖去背（AI 自動、依背景色、有人穿著）
+    screenshot.js     整頁商品截圖：找出商品照片區塊
     canvas-utils.js   畫布小工具
     samples.js        程式畫的示範人像與示範商品
 ```
@@ -131,4 +133,4 @@ js/
 
 ## 授權
 
-`models/` 內的 MediaPipe 檔案採用 Apache License 2.0，詳見 `models/LICENSE.txt`。
+`models/` 內的 MediaPipe 檔案與 U²-Net-p 模型採用 Apache License 2.0，onnxruntime-web 採用 MIT License，詳見 `models/LICENSE.txt`。

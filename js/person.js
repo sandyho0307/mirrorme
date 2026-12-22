@@ -9,6 +9,9 @@ import { ACC_CATS, HAIR_COLORS, LIP_COLORS } from "./config.js";
 
 export const itemCanvasCache = {};
 
+// 人物照的處理解析度（最長邊）。配件試戴會放大臉部，太小會糊
+const PERSON_MAX = 1600;
+
 // 取得商品圖片的畫布（第一次讀取後會快取）
 export const itemCanvas = async (i) =>
   (itemCanvasCache[i.id] ??= await Engine.imageToCanvas(i.img, 900));
@@ -23,7 +26,7 @@ export const garmentOf = async (i) => ({
 export async function getPerson() {
   if (app.photo) return app.photo;
   if (app.data.person) {
-    app.photo = await Engine.analyzePerson(await Engine.imageToCanvas(app.data.person, 900));
+    app.photo = await Engine.analyzePerson(await Engine.imageToCanvas(app.data.person, PERSON_MAX));
     return app.photo;
   }
   return (app.demo ??= Engine.makeDemoPerson());
@@ -31,7 +34,7 @@ export async function getPerson() {
 
 // 使用者上傳本人照片：縮小、分析，並記下來
 export async function usePhoto(file) {
-  const c = await Engine.imageToCanvas(file, 900);
+  const c = await Engine.imageToCanvas(file, PERSON_MAX);
   const a = await Engine.analyzePerson(c);
   app.photo = a;
   app.data.person = Engine.canvasToDataURL(c);

@@ -7,7 +7,7 @@ import { $, newId, toast, toggleInList } from "../utils.js";
 import { goBack, goTo, renderPage } from "../ui/router.js";
 import { saveData } from "../storage.js";
 import { addLearning, learnFromLike } from "../learning.js";
-import { readImportForm, recutImport } from "../import.js";
+import { readImportForm, recutImport, renderImport } from "../import.js";
 import { runWithBusy, simulatePage } from "../ui/components.js";
 import * as Engine from "../engine/index.js";
 
@@ -85,13 +85,30 @@ export const ITEM_ACTIONS = {
   icat: (v) => {
     readImportForm();
     app.ui.im.cat = v;
-    app.ui.im.cv ? runWithBusy(recutImport).then(() => renderPage(true)) : renderPage(true);
+    app.ui.im.cv ? runWithBusy(recutImport).then(() => renderImport(true)) : renderPage(true);
   },
   // 匯入：平拍圖／有人穿著的圖
   ity: (v) => {
     readImportForm();
     app.ui.im.type = v;
-    runWithBusy(recutImport, "辨識衣服…").then(() => renderPage(true));
+    runWithBusy(recutImport, "辨識衣服…").then(() => renderImport(true));
+  },
+  // 匯入：整頁截圖改用整張圖，或改回只用自動找到的商品照片
+  iwhole: () => {
+    readImportForm();
+    const d = app.ui.im;
+    d.whole = !d.whole;
+    d.cv = d.whole ? d.full : d.crop;
+    d.cut = d.cv;
+    renderPage(true);
+    runWithBusy(recutImport, "去背中…").then(() => renderImport(true));
+  },
+  // 匯入：去背方式（ai = AI 自動、color = 依背景色）
+  icut: (v) => {
+    readImportForm();
+    app.ui.im.cutBy = v;
+    renderPage(true);
+    runWithBusy(recutImport, "去背中…").then(() => renderImport(true));
   },
   // 匯入：選風格
   isty: (v) => {
@@ -103,6 +120,7 @@ export const ITEM_ACTIONS = {
   isave: () => {
     readImportForm();
     const d = app.ui.im;
+    if (d.busy) return toast("還在去背，請稍等一下");
     if (!d.name.trim()) {
       toast("請填寫品名");
       return $("#iname").focus();

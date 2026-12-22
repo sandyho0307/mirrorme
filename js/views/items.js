@@ -30,9 +30,12 @@ export const ITEM_VIEWS = {
       dim: {},
       tol: 26,
       type: "flat",
+      cutBy: "ai", // 去背方式：ai = AI 自動、color = 依背景色
     });
-    return `<h1>匯入商品</h1><p class="sub">只需要一張圖片：商品照、網頁截圖或自己拍的都可以。</p>
- ${d.cv ? stageHtml(false) : ""}<div class="col">${filePickerHtml("fi", d.cv ? "換一張圖片" : "選擇或拍攝商品圖片", d.cv ? "" : "p")}</div>
+    const flat = d.type === "flat" || !WEAR_CATS.includes(d.cat),
+      ai = d.cutBy === "ai";
+    return `<h1>匯入商品</h1><p class="sub">只需要一張圖片：商品照、網頁截圖或自己拍的都可以。</p><p class="note">建議先裁切到只剩商品。整頁截圖會自動找出商品照片，但不一定找得準。</p>
+ ${d.cv ? stageHtml(false) : ""}${d.crop ? `<p class="note">${d.whole ? "目前用整張圖去背。" : "已自動裁出截圖裡的商品照片，價格、標題、按鈕不會被當成商品。"}</p><button class="btn" data-a="iwhole">${d.whole ? "只用商品照片" : "改用整張圖"}</button>` : ""}<div class="col">${filePickerHtml("fi", d.cv ? "換一張圖片" : "選擇或拍攝商品圖片", d.cv ? "" : "p")}</div>
  <h2>這是什麼商品</h2><div class="chips">${Object.entries(CATEGORY_NAMES)
    .map(
      ([k, v]) =>
@@ -42,7 +45,7 @@ export const ITEM_VIEWS = {
  ${
    d.cv
      ? `${WEAR_CATS.includes(d.cat) ? `<div class="tabs"><button data-a="ity" data-v="flat" aria-pressed="${d.type === "flat"}">平拍商品圖</button><button data-a="ity" data-v="worn" aria-pressed="${d.type === "worn"}">有人穿著的圖</button></div>` : ""}
- ${d.type === "flat" || !WEAR_CATS.includes(d.cat) ? sliderHtml("tol", "去背", 8, 60, d.tol) : ""}<p class="note">${d.bad ? "背景較複雜，去背可能不完整。調整滑桿，或先裁成單純背景的圖片。" : "灰底格子是會去掉的部分；邊緣沒去乾淨時往右拉。"}</p>
+ ${flat ? `<div class="tabs" role="group" aria-label="去背方式"><button data-a="icut" data-v="ai" aria-pressed="${ai}">AI 自動</button><button data-a="icut" data-v="color" aria-pressed="${!ai}">依背景色</button></div>${ai ? "" : sliderHtml("tol", "去背", 8, 60, d.tol)}` : ""}<p class="note">${flat && ai ? (d.bad ? "AI 沒有抓到完整的商品。改用「依背景色」，或換一張商品更清楚的圖片。" : "灰底格子是會去掉的部分；AI 結果不理想時，改用「依背景色」。") : d.bad ? "背景較複雜，去背可能不完整。調整滑桿，或先裁成單純背景的圖片。" : "灰底格子是會去掉的部分；邊緣沒去乾淨時往右拉。"}</p>
  <h2>確認商品資料</h2><div class="col">${fieldHtml("iname", "品名", d.name, "text", "例如：米色針織上衣")}<div class="row">${fieldHtml("iprice", "價格（NT$）", d.price, "number")}${fieldHtml("imat", "材質（選填）", d.mat, "text", "例如：棉")}</div>
  ${ROOM_CATS.includes(d.cat) ? `<div class="row">${fieldHtml("iw", "寬（公分）", d.dim.w, "number")}${fieldHtml("id", "深（公分）", d.dim.d, "number")}</div>` : d.cat !== "ear" && WEAR_CATS.includes(d.cat) ? `<div class="row">${fieldHtml("ib", d.cat === "bottom" ? "腰寬（平量公分）" : "胸寬（平量公分）", d.dim.bust, "number")}${fieldHtml("il", "長度（公分）", d.dim.len, "number")}</div>` : ""}</div>
  ${ROOM_CATS.includes(d.cat) ? "" : `<h2>風格</h2>${chipsHtml(STYLES, (x) => d.styles.includes(x), "isty")}`}

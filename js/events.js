@@ -6,7 +6,7 @@
  *   data-a="動作名稱"   → 執行 actions/ 裡同名的函式，data-v 是參數
  */
 import { app, findItem } from "./state.js";
-import { readImportForm, recutImport } from "./import.js";
+import { readImportForm, recutImport, renderImport } from "./import.js";
 import { goTo, renderPage } from "./ui/router.js";
 import { ACTIONS } from "./actions/index.js";
 import { $, toast } from "./utils.js";
@@ -41,20 +41,27 @@ document.addEventListener("submit", (e) => {
 document.addEventListener("change", (e) => {
   const t = e.target,
     f = t.files?.[0];
-  // 匯入商品：選了商品圖片 → 讀圖 → 自動去背
+  // 匯入商品：選了商品圖片 → 讀圖 → 整頁截圖就先找出商品照片 → 自動去背
   if (t.id === "fi" && f) {
     readImportForm();
-    app.ui.im.name ||= "";
+    const d = app.ui.im;
+    d.name ||= "";
     (async () => {
       try {
-        app.ui.im.cv = await Engine.imageToCanvas(f, 800);
-        app.ui.im.cut = app.ui.im.cv;
+        // 先用高解析度找商品照片，裁好再縮小，商品才不會只剩一小塊
+        const big = await Engine.imageToCanvas(f, 2400),
+          r = Engine.findProductRegion(big);
+        d.full = Engine.shrinkCanvas(big, 800);
+        d.crop = r && Engine.shrinkCanvas(Engine.cropRegion(big, r), 800);
+        d.whole = !r;
+        d.cv = d.crop || d.full;
+        d.cut = d.cv;
       } catch (x) {
         return toast(x.message);
       }
       renderPage(true);
       await runWithBusy(recutImport, "去背中…");
-      renderPage();
+      renderImport();
     })();
   }
   // 上傳本人照片 → 跑辨識模型

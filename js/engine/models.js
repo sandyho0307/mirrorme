@@ -1,5 +1,6 @@
 /**
- * models.js — 下載並啟動 Google MediaPipe 模型（姿勢、身體分割、臉部特徵、頭髮）。
+ * models.js — 下載並啟動 Google MediaPipe 模型（姿勢、身體分割、臉部特徵、頭髮），
+ * 以及商品去背用的 U²-Net-p 模型（用 onnxruntime-web 執行）。
  * 模型檔以 base64 文字檔存放在 models/ 資料夾，邊下載邊解碼，並回報下載進度。
  */
 import { FaceLandmarker, ImageSegmenter, PoseLandmarker } from "../../models/vision.js";
@@ -19,6 +20,8 @@ export const MODEL_BYTES = {
   "body.bin": 16371837,
   "pose.bin": 5777746,
   "vision_wasm_internal.wasm": 14754812,
+  "u2netp.bin": 4574861,
+  "onnxruntime.wasm": 14848852,
 };
 
 export const MODEL_LABELS = {
@@ -27,6 +30,8 @@ export const MODEL_LABELS = {
   "body.bin": "衣服與皮膚範圍",
   "pose.bin": "身體姿勢",
   "vision_wasm_internal.wasm": "影像辨識核心",
+  "u2netp.bin": "商品去背",
+  "onnxruntime.wasm": "去背執行核心",
 };
 
 // 每個模型檔拆成幾份。GitHub 網頁上傳有單檔大小限制，所以大檔案切成每份約 5 MB，
@@ -37,6 +42,8 @@ export const MODEL_PARTS = {
   "body.bin": 5,
   "pose.bin": 2,
   "vision_wasm_internal.wasm": 3,
+  "u2netp.bin": 2,
+  "onnxruntime.wasm": 3,
 };
 
 // 第 i 份的檔名：.bin 模型是 base64 文字檔（-i.txt），wasm 是原始二進位檔（-i.bin）
@@ -152,5 +159,23 @@ export const loadModel = (k) =>
   (loadedModels[k] ??= (async () =>
     MODEL_FACTORY[k](await getFileset(), await downloadModel(k + ".bin")))().catch((e) => {
     loadedModels[k] = null;
+    throw e;
+  }));
+
+// 取得 AI 去背模型（U²-Net-p）。第一次用到時才下載，所以不影響 APP 開啟速度
+export const loadCutoutModel = () =>
+  (loadedModels.u2netp ??= (async () => {
+    const ort = await import("../../models/onnxruntime.js");
+    ort.env.wasm.wasmBinary = await downloadModel("onnxruntime.wasm");
+    // GitHub Pages 不能設定多執行緒需要的 COOP／COEP 標頭，所以固定用單執行緒
+    ort.env.wasm.numThreads = 1;
+    const model = await downloadModel("u2netp.bin");
+    reportProgress("啟動 AI 去背", null);
+    const session = await ort.InferenceSession.create(model, {
+      executionProviders: ["wasm"],
+    });
+    return { ort, session };
+  })().catch((e) => {
+    loadedModels.u2netp = null;
     throw e;
   }));

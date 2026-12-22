@@ -32,7 +32,7 @@ export const SIMULATE_VIEWS = {
  ${itemStripHtml(l, app.ui.g, "gsel")}${
    i
      ? `<div class="tabs"><button data-a="gm" data-v="" aria-pressed="${!app.ui.co}">貼上圖案</button><button data-a="gm" data-v="1" aria-pressed="${!!app.ui.co}">只換顏色</button></div>
- <details id="adj" ${app.ui.adj ? "open" : ""}><summary class="btn s">微調位置（也可以直接拖曳圖片）</summary>${sliderHtml("as", "大小", 0.6, 1.6, app.ui.ad?.s ?? 1)}${sliderHtml("al", "長度", 0.6, 1.6, app.ui.ad?.len ?? 1)}${sliderHtml("ar", "角度", -0.35, 0.35, app.ui.ad?.r ?? 0)}${switchHtml("ac", "貼合身形", app.ui.clip !== false)}</details>
+ <details id="adj" ${app.ui.adj ? "open" : ""}><summary class="btn s">微調位置（也可以直接拖曳圖片）</summary>${sliderHtml("as", "大小", 0.6, 1.6, app.ui.ad?.s ?? 1)}${sliderHtml("al", "長度", 0.6, 1.6, app.ui.ad?.len ?? 1)}${sliderHtml("ar", "角度", -0.35, 0.35, app.ui.ad?.r ?? 0)}${i.cat === "bottom" ? "" : switchHtml("ac", "貼合身形", app.ui.clip !== false)}</details>
  <div class="row" style="margin-top:10px"><button class="btn" data-a="like">喜歡</button><button class="btn" data-a="dis">不喜歡</button></div>
  <div class="col"><button class="btn p" data-go="item" data-v="${i.id}">查看適配分析</button><div class="row"><button class="btn" data-go="style">加上唇色髮色</button><button class="btn" data-a="cmp" data-v="${i.id}">加入比較</button></div></div>`
      : ""

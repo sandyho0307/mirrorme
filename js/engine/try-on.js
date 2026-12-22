@@ -24,7 +24,7 @@ export function clothingRegion(A, kind) {
 }
 
 // 量測衣服圖片：外框，以及軀幹部分的寬度與中心
-export function garmentBox(c) {
+export function garmentBox(c, th = 120) {
   const w = c.width,
     h = c.height,
     d = getCtx(c).getImageData(0, 0, w, h).data;
@@ -34,7 +34,7 @@ export function garmentBox(c) {
     y1 = 0;
   for (let y = 0; y < h; y += 2)
     for (let x = 0; x < w; x += 2)
-      if (d[(y * w + x) * 4 + 3] > 120) {
+      if (d[(y * w + x) * 4 + 3] > th) {
         if (x < x0) x0 = x;
         if (x > x1) x1 = x;
         if (y < y0) y0 = y;
@@ -74,8 +74,42 @@ export function garmentBox(c) {
   };
 }
 
+// 量測褲裙的褲頭：取最上面 2%～8% 那幾排的寬度與中心（寬褲下擺比褲頭寬很多，不能用整件的寬度）
+export function waistband(c, b) {
+  const y0 = Math.round(b.y + b.h * 0.02),
+    n = Math.max(1, Math.round(b.h * 0.06)),
+    d = getCtx(c).getImageData(0, y0, c.width, n).data,
+    rows = [];
+  for (let y = 0; y < n; y++) {
+    let l = -1,
+      r = -1;
+    for (let x = 0; x < c.width; x++)
+      if (d[(y * c.width + x) * 4 + 3] > 100) {
+        if (l < 0) l = x;
+        r = x;
+      }
+    if (r > l) rows.push({ w: r - l, c: (l + r) / 2 });
+  }
+  rows.sort((p, q) => p.w - q.w);
+  return rows[rows.length >> 1] || { w: b.w, c: b.x + b.w / 2 };
+}
+
+// 原本衣服在 y 這一排有多寬：從身體中線往兩邊找到衣服邊緣，所以不會把垂在旁邊的袖子算進去
+function clothesWidthAt(A, cx, y) {
+  if (!A.clothes || y < 0 || y >= A.h) return 0;
+  const d = getCtx(A.clothes).getImageData(0, Math.floor(y), A.w, 1).data,
+    on = (x) => x >= 0 && x < A.w && d[x * 4 + 3] > 127,
+    m = Math.round(cx);
+  if (!on(m)) return 0;
+  let a = m,
+    b = m;
+  while (on(a - 1)) a--;
+  while (on(b + 1)) b++;
+  return b - a;
+}
+
 // 計算衣服要貼在哪裡、放多大、轉幾度：
-// 上衣與洋裝以肩寬為準，褲裙以臀寬與腳踝位置為準
+// 上衣與洋裝以肩寬為準，褲裙以褲頭寬度與腳踝位置為準
 export function garmentPose(A, G, kind, adj) {
   const b = G.box || (G.box = garmentBox(G.cv));
   let cx,
@@ -94,17 +128,27 @@ export function garmentPose(A, G, kind, adj) {
       tor = Math.hypot(hx - mx, hy - my);
     r = Math.atan2(S2.y - S1.y, S2.x - S1.x);
     if (kind === "bottom") {
-      const hw = Math.max(Math.hypot(H2.x - H1.x, H2.y - H1.y), sw * 0.55);
-      s = (hw * 1.75) / b.w;
-      const an = A.pose ? (A.pose[27].y + A.pose[28].y) / 2 : A.h;
-      sy = clamp((an - hy + tor * 0.12) / (b.h * s), 0.6, 1.35);
+      // 腰寬：髖部距離 × 1.45 與原本衣服在髖部的寬度取較大者，並限制在合理範圍
+      const hd = Math.hypot(H2.x - H1.x, H2.y - H1.y),
+        waist = clamp(Math.max(hd * 1.45, clothesWidthAt(A, hx, hy)), sw * 0.75, sw * 1.35),
+        wb = waistband(G.cv, b),
+        // 褲頭位置：從髖部沿著軀幹往肩膀方向移 0.3 倍
+        wx = hx + (mx - hx) * 0.3,
+        wy = hy + (my - hy) * 0.3,
+        an = A.pose ? (A.pose[27].y + A.pose[28].y) / 2 : A.h;
+      s = waist / wb.w;
+      // 長度連顏色很淡的部分（例如刷淡的褲管）也算進去，才不會把長褲量成短褲
+      const lb = G.lowBox || (G.lowBox = garmentBox(G.cv, 20)),
+        len = lb.y + lb.h - b.y;
+      // 長褲長裙（長度超過褲頭寬的 1.4 倍）拉到腳踝；短褲短裙維持原本比例
+      if (len / wb.w > 1.4) sy = clamp((an - wy) / (len * s), 0.5, 2);
       return {
-        x: hx,
-        y: hy - tor * 0.14,
+        x: wx,
+        y: wy,
         s,
         sy,
         r: Math.atan2(H2.y - H1.y, H2.x - H1.x),
-        b,
+        b: { ...b, c: wb.c },
       };
     }
     s = (sw * 1.42) / b.t;
@@ -162,13 +206,14 @@ export function composeImage(A, o = {}) {
       z.imageSmoothingQuality = "high";
       z.drawImage(G.cv, -p.b.c, -p.b.y);
       z.restore();
-      // 「貼合身形」：只保留原本衣服範圍（稍微外擴）內的部分
-      if (o.clip !== false && A.clothes && A.sh) {
+      // 「貼合身形」：只保留原本衣服範圍（稍微外擴）內的部分。
+      // 褲裙不裁切，否則原本穿裙子時，褲子只會出現在裙子的範圍裡
+      if (o.clip !== false && G.kind !== "bottom" && A.clothes && A.sh) {
         z.globalCompositeOperation = "destination-in";
         z.drawImage(dilateMask(A.clothes, (A.sh[1].x - A.sh[0].x) * 0.035), 0, 0);
       }
       x.drawImage(gl, 0, 0);
-      if (A.clothes) addWrinkles(c, base, A, G, p, ad);
+      if (A.clothes) addWrinkles(c, base, A, G);
       if (A.face) {
         // 頭髮、臉、脖子、手臂放回衣服前面
         const f = makeCanvas(A.w, A.h),
@@ -207,11 +252,12 @@ export function composeImage(A, o = {}) {
   return c;
 }
 
-// 將原本衣服的皺褶明暗淡淡疊回新衣服
-export function addWrinkles(c, base, A, G, p, ad) {
-  const s = 0.1,
-    w = Math.round(A.w * s),
-    h = Math.round(A.h * s),
+// 將原本衣服的皺褶明暗淡淡疊回新衣服。
+// 每個點只和「附近的平均亮度」比，所以只留下皺褶這種局部變化；原本衣服的大塊深淺不會疊上來
+export function addWrinkles(c, base, A, G) {
+  const s = 90 / Math.max(A.w, A.h), // 固定縮到 90 像素來算，結果不受照片解析度影響
+    w = Math.max(1, Math.round(A.w * s)),
+    h = Math.max(1, Math.round(A.h * s)),
     a = makeCanvas(w, h),
     q = getCtx(a);
   q.drawImage(base, 0, 0, w, h);
@@ -220,21 +266,28 @@ export function addWrinkles(c, base, A, G, p, ad) {
   mx.drawImage(clothingRegion(A, G.kind), 0, 0, w, h);
   const D = q.getImageData(0, 0, w, h),
     d = D.data,
-    e = mx.getImageData(0, 0, w, h).data;
-  let t = 0,
-    n = 0;
-  for (let i = 0; i < d.length; i += 4)
-    if (e[i + 3] > 180) {
-      t += luminance(d[i], d[i + 1], d[i + 2]);
-      n++;
+    e = mx.getImageData(0, 0, w, h).data,
+    L = new Float32Array(w * h),
+    R = 3; // 「附近」的半徑
+  for (let p = 0; p < L.length; p++) L[p] = luminance(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x,
+        near = (L[p] + 30) * 0.35;
+      let t = 0,
+        n = 0;
+      // 只平均衣服範圍內、亮度相近的點：不受背景影響，拼色或圖案的交界也不會變成假的陰影
+      if (e[p * 4 + 3] > 180)
+        for (let v = Math.max(0, y - R); v <= Math.min(h - 1, y + R); v++)
+          for (let u = Math.max(0, x - R); u <= Math.min(w - 1, x + R); u++)
+            if (e[(v * w + u) * 4 + 3] > 180 && Math.abs(L[v * w + u] - L[p]) < near) {
+              t += L[v * w + u];
+              n++;
+            }
+      const f = n ? (L[p] - t / n) / (t / n + 30) : 0;
+      d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = f > 0 ? 255 : 0;
+      d[p * 4 + 3] = clamp(Math.abs(f) * (f > 0 ? 40 : 95), 0, 48) * (e[p * 4 + 3] / 255);
     }
-  if (!n) return;
-  t /= n;
-  for (let i = 0; i < d.length; i += 4) {
-    const v = (luminance(d[i], d[i + 1], d[i + 2]) - t) / (t + 30);
-    d[i] = d[i + 1] = d[i + 2] = v > 0 ? 255 : 0;
-    d[i + 3] = clamp(Math.abs(v) * (v > 0 ? 40 : 95), 0, 48) * (e[i + 3] / 255);
-  }
   q.putImageData(D, 0, 0);
   getCtx(c).drawImage(a, 0, 0, A.w, A.h);
 }
